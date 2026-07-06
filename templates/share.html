@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Shared Health Report — {{ assessment_id }}{% endblock %}
+{% block content %}
+<div class="card border-0 shadow-sm mb-4" style="background:linear-gradient(135deg,#0d6efd,#0a58ca);color:white">
+  <div class="card-body py-3 px-4">
+    <div class="row align-items-center">
+      <div class="col-md-6">
+        <div class="small opacity-75">Shared Assessment ID</div>
+        <div class="fw-bold fs-5 font-monospace">#{{ assessment_id }}</div>
+      </div>
+      <div class="col-md-6 text-md-end mt-2 mt-md-0">
+        <div class="small opacity-75">Generated</div>
+        <div class="fw-bold">{{ pred.timestamp.strftime('%d-%b-%Y %I:%M %p') }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="alert alert-warning">
+  <i class="fas fa-info-circle me-2"></i>
+  This is a read-only shared health report. It is for informational purposes only and not a medical diagnosis.
+</div>
+
+<div class="row g-3 mb-4">
+  {% for label, val in [('Heart', pred.heart_risk), ('Diabetes', pred.diabetes_risk), ('Kidney', pred.kidney_risk), ('Liver', pred.liver_risk), ('Stroke', pred.stroke_risk)] %}
+  <div class="col-6 col-md-4 col-lg-2-4">
+    <div class="card border-0 shadow-sm text-center p-3">
+      <div class="fw-bold text-capitalize mb-1">{{ label }}</div>
+      <div class="fw-bold fs-4 {% if val >= 60 %}text-danger{% elif val >= 30 %}text-warning{% else %}text-success{% endif %}">{{ val }}%</div>
+      <div class="badge {% if val >= 60 %}bg-danger{% elif val >= 30 %}bg-warning text-dark{% else %}bg-success{% endif %}">
+        {% if val >= 60 %}High Risk{% elif val >= 30 %}Moderate{% else %}Low Risk{% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="card-body p-4">
+    <h5 class="fw-bold mb-3">Health Parameters</h5>
+    <div class="row g-2">
+      {% for label, val in [('Age', pred.age|int), ('BMI', pred.bmi), ('Blood Pressure', pred.blood_pressure|string + ' mmHg'), ('Glucose', pred.glucose|string + ' mg/dL'), ('Cholesterol', pred.cholesterol|string + ' mg/dL')] %}
+      <div class="col-6 col-md-4">
+        <div class="border rounded p-2 text-center">
+          <div class="text-muted small">{{ label }}</div>
+          <div class="fw-bold">{{ val }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

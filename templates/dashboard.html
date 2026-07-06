@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — HealthPredict AI{% endblock %}
+{% block content %}
+
+<!-- Page header -->
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div>
+    <h4 style="font-weight:800;margin-bottom:4px">Health Dashboard</h4>
+    <p style="color:var(--text-muted);font-size:0.84rem;margin:0">Fill in your health metrics to get an AI-powered risk assessment</p>
+  </div>
+  <span class="nav-pill"><i class="fas fa-shield-alt me-1"></i> Secure & Encrypted</span>
+</div>
+
+<div class="row g-4">
+
+  <!-- Assessment Form -->
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="section-header">
+          <div class="section-header-icon"><i class="fas fa-stethoscope"></i></div>
+          <div>
+            <div class="section-header-title">Health Assessment</div>
+            <div class="section-header-sub">Enter your current health metrics below</div>
+          </div>
+        </div>
+
+        <form method="POST" action="/predict">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Age <span style="color:var(--text-muted);font-weight:400;text-transform:none">(years)</span></label>
+              <input type="number" name="age" class="form-control" min="1" max="120" placeholder="e.g. 45" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Gender</label>
+              <select name="gender" class="form-select" required>
+                <option value="1">Male</option>
+                <option value="0">Female</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">BMI <span style="color:var(--text-muted);font-weight:400;text-transform:none">(kg/m²)</span></label>
+              <input type="number" name="bmi" class="form-control" step="0.1" min="10" max="60" placeholder="e.g. 24.5" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Blood Pressure <span style="color:var(--text-muted);font-weight:400;text-transform:none">(mmHg)</span></label>
+              <input type="number" name="blood_pressure" class="form-control" min="40" max="250" placeholder="e.g. 120" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Glucose Level <span style="color:var(--text-muted);font-weight:400;text-transform:none">(mg/dL)</span></label>
+              <input type="number" name="glucose" class="form-control" min="50" max="500" placeholder="e.g. 95" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Cholesterol <span style="color:var(--text-muted);font-weight:400;text-transform:none">(mg/dL)</span></label>
+              <input type="number" name="cholesterol" class="form-control" min="50" max="500" placeholder="e.g. 190" required>
+            </div>
+
+            <div class="col-12">
+              <div style="background:#F8FAFC;border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px">
+                <p style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);margin-bottom:12px">Lifestyle Factors</p>
+                <div class="row g-3">
+                  <div class="col-md-4">
+                    <label class="form-label">Smoking</label>
+                    <select name="smoking" class="form-select">
+                      <option value="0">Non-smoker</option>
+                      <option value="1">Smoker</option>
+                    </select>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label">Alcohol Use</label>
+                    <select name="alcohol" class="form-select">
+                      <option value="0">No</option>
+                      <option value="1">Yes</option>
+                    </select>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label">Physically Active</label>
+                    <select name="physical_activity" class="form-select">
+                      <option value="1">Yes</option>
+                      <option value="0">No</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100 mt-4 py-2" style="font-weight:600;font-size:0.95rem">
+            <i class="fas fa-search-plus"></i> Analyze My Health
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Assessments -->
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="section-header">
+          <div class="section-header-icon"><i class="fas fa-history"></i></div>
+          <div>
+            <div class="section-header-title">Recent Assessments</div>
+            <div class="section-header-sub">Your last health checks</div>
+          </div>
+        </div>
+
+        {% if history %}
+          {% for h in history %}
+          <a href="/assessment/{{ h.assessment_id }}" class="history-item">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="history-item-id"><i class="fas fa-hashtag" style="font-size:0.65rem"></i>{{ h.assessment_id }}</span>
+              <span class="history-item-date"><i class="fas fa-calendar-alt me-1"></i>{{ h.timestamp.strftime('%d %b %Y') }}</span>
+            </div>
+            <div class="d-flex flex-wrap gap-1">
+              {% for label, val in [('Heart', h.heart_risk), ('Diabetes', h.diabetes_risk), ('Kidney', h.kidney_risk), ('Liver', h.liver_risk), ('Stroke', h.stroke_risk)] %}
+              <span class="badge {% if val >= 60 %}bg-danger{% elif val >= 30 %}bg-warning{% else %}bg-success{% endif %}">
+                {{ label }} {{ val }}%
+              </span>
+              {% endfor %}
+            </div>
+          </a>
+          {% endfor %}
+          <a href="/history" class="btn btn-outline-primary btn-sm w-100 mt-2">
+            <i class="fas fa-chart-line"></i> View Full History
+          </a>
+        {% else %}
+          <div class="text-center py-5">
+            <div style="width:56px;height:56px;background:#EFF6FF;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+              <i class="fas fa-heartbeat" style="color:var(--primary);font-size:1.3rem"></i>
+            </div>
+            <p style="color:var(--text-muted);font-size:0.875rem;margin:0">No assessments yet.<br>Fill the form to get started!</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

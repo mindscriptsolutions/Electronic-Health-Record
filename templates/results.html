@@ -1,0 +1,277 @@
+{% extends "base.html" %}
+{% block title %}Assessment Results — HealthPredict AI{% endblock %}
+{% block content %}
+
+<!-- Assessment Banner -->
+<div class="assessment-banner">
+  <div class="row align-items-center">
+    <div class="col-md-6">
+      <div class="label">Assessment ID</div>
+      <div class="value">#{{ assessment_id }}</div>
+    </div>
+    <div class="col-md-6 text-md-end mt-2 mt-md-0">
+      <div class="label">Generated</div>
+      <div class="value" style="font-size:0.95rem">{{ timestamp }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Health Score + Disease Cards -->
+<div class="row g-4 mb-4">
+
+  <!-- Overall Score -->
+  <div class="col-md-3">
+    <div class="card h-100 text-center">
+      <div class="card-body d-flex flex-column align-items-center justify-content-center" style="padding:28px 20px">
+        <p style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);margin-bottom:14px">Overall Health Score</p>
+        <div class="health-score-circle mb-3
+          {% if health_score.score >= 70 %}score-good{% elif health_score.score >= 50 %}score-moderate{% else %}score-bad{% endif %}">
+          <span class="score-num">{{ health_score.score }}</span>
+          <span class="score-denom">/100</span>
+        </div>
+        <div style="font-weight:700;font-size:1rem;color:var(--text)">{{ health_score.status }}</div>
+        <p style="font-size:0.75rem;color:var(--text-muted);margin-top:6px;margin-bottom:0">Based on 5 disease risk factors</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Disease Risk Cards -->
+  <div class="col-md-9">
+    <div class="row g-3 h-100">
+      {% for disease, data in predictions.items() %}
+      <div class="col-6 col-md-4">
+        <div class="risk-card h-100">
+          <div class="gauge-wrap mx-auto mb-2">
+            <canvas class="gauge-canvas" data-value="{{ data.risk }}" width="90" height="55"></canvas>
+          </div>
+          <div style="font-weight:700;font-size:0.85rem;text-transform:capitalize;color:var(--text);margin-bottom:4px">{{ disease }}</div>
+          <div style="font-size:1.4rem;font-weight:800;font-family:'Space Grotesk',sans-serif"
+               class="{% if data.risk >= 60 %}text-danger{% elif data.risk >= 30 %}text-warning{% else %}text-success{% endif %}">
+            {{ data.risk }}%
+          </div>
+          <div style="font-size:0.68rem;color:var(--text-muted);margin-bottom:6px">Confidence: {{ data.confidence }}%</div>
+          <span class="badge {% if data.risk >= 60 %}bg-danger{% elif data.risk >= 30 %}bg-warning{% else %}bg-success{% endif %}">
+            {% if data.risk >= 60 %}High Risk{% elif data.risk >= 30 %}Moderate{% else %}Low Risk{% endif %}
+          </span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Risk Overview Chart -->
+<div class="card mb-4">
+  <div class="card-body">
+    <div class="section-header">
+      <div class="section-header-icon"><i class="fas fa-chart-bar"></i></div>
+      <div>
+        <div class="section-header-title">Disease Risk Overview</div>
+        <div class="section-header-sub">Risk % vs model confidence across all diseases</div>
+      </div>
+    </div>
+    <canvas id="riskBarChart" height="80"></canvas>
+  </div>
+</div>
+
+<!-- XAI Explainability -->
+<div class="card mb-4">
+  <div class="card-body">
+    <div class="section-header">
+      <div class="section-header-icon"><i class="fas fa-microscope"></i></div>
+      <div>
+        <div class="section-header-title">Why These Predictions? <span class="badge bg-info ms-1">Explainable AI</span></div>
+        <div class="section-header-sub">Top contributing health factors per disease</div>
+      </div>
+    </div>
+    <div class="row g-3">
+      {% for disease, data in predictions.items() %}
+      <div class="col-md-4">
+        <div style="background:#F8FAFC;border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px;height:100%">
+          <div style="font-weight:700;font-size:0.875rem;text-transform:capitalize;margin-bottom:12px;color:var(--text)">
+            {{ disease }}
+            <span class="badge {% if data.risk >= 60 %}bg-danger{% elif data.risk >= 30 %}bg-warning{% else %}bg-success{% endif %} ms-1">{{ data.risk }}%</span>
+          </div>
+          {% for factor in data.factors %}
+          <div class="d-flex align-items-center mb-1">
+            <span class="me-2 {% if factor.impact > 0 %}text-danger{% else %}text-success{% endif %}" style="font-size:0.75rem;font-weight:700">
+              {% if factor.impact > 0 %}▲{% else %}▼{% endif %}
+            </span>
+            <span style="font-size:0.8rem;flex:1;color:var(--text-secondary)">{{ factor.name }}</span>
+            <span class="badge {% if factor.impact > 0 %}bg-danger{% else %}bg-success{% endif %}" style="font-size:0.65rem">
+              {% if factor.impact > 0 %}+{% endif %}{{ factor.impact }}%
+            </span>
+          </div>
+          <div class="progress mb-2" style="height:3px">
+            <div class="progress-bar {% if factor.impact > 0 %}bg-danger{% else %}bg-success{% endif %}"
+                 style="width:{{ [factor.impact|abs, 100]|min }}%"></div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- AI Explanation -->
+<div class="card mb-4">
+  <div class="card-body">
+    <div class="section-header">
+      <div class="section-header-icon"><i class="fas fa-robot"></i></div>
+      <div>
+        <div class="section-header-title">AI Health Explanation</div>
+        <div class="section-header-sub">Plain-language summary of your results</div>
+      </div>
+    </div>
+    <p style="color:var(--text-secondary);line-height:1.75;margin:0;font-size:0.9rem">{{ explanation }}</p>
+  </div>
+</div>
+
+<!-- Recommendations -->
+{% if recommendations %}
+<div class="section-header" style="margin-bottom:16px">
+  <div class="section-header-icon"><i class="fas fa-clipboard-list"></i></div>
+  <div>
+    <div class="section-header-title">Personalized Recommendations</div>
+    <div class="section-header-sub">Tailored advice based on your risk profile</div>
+  </div>
+</div>
+<div class="accordion mb-4" id="recAccordion">
+  {% for disease, rec in recommendations.items() %}
+  <div class="accordion-item">
+    <h2 class="accordion-header">
+      <button class="accordion-button {% if not loop.first %}collapsed{% endif %} fw-bold" type="button"
+              data-bs-toggle="collapse" data-bs-target="#rec{{ loop.index }}">
+        <span class="badge {% if rec.level == 'High' %}bg-danger{% else %}bg-warning{% endif %} me-2">{{ rec.level }}</span>
+        {{ disease.capitalize() }} Disease &nbsp;—&nbsp; {{ rec.risk }}% Risk
+      </button>
+    </h2>
+    <div id="rec{{ loop.index }}" class="accordion-collapse collapse {% if loop.first %}show{% endif %}">
+      <div class="accordion-body">
+        <div class="row g-3">
+          {% for section, items in [('🥗 Diet', rec.diet), ('🏃 Exercise', rec.exercise), ('🌿 Lifestyle', rec.lifestyle), ('🩺 Preventive', rec.preventive)] %}
+          <div class="col-md-6">
+            <strong style="font-size:0.875rem">{{ section }}</strong>
+            <ul class="mt-2 mb-0" style="padding-left:18px">
+              {% for item in items %}<li>{{ item }}</li>{% endfor %}
+            </ul>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="alert alert-success mb-4">
+  <i class="fas fa-check-circle me-2"></i>
+  <strong>Great news!</strong> Your risk levels are low. Keep maintaining your healthy lifestyle!
+</div>
+{% endif %}
+
+<!-- AI Chatbot -->
+<div class="card mb-4">
+  <div class="card-body">
+    <div class="section-header">
+      <div class="section-header-icon"><i class="fas fa-comments"></i></div>
+      <div>
+        <div class="section-header-title">AI Health Assistant</div>
+        <div class="section-header-sub">Ask questions like <em>"Why is my kidney risk high?"</em></div>
+      </div>
+    </div>
+    <div id="chat-messages" class="chat-box mb-3"></div>
+    <div class="input-group">
+      <input type="text" id="chat-input" class="form-control" placeholder="Ask about your results...">
+      <button class="btn btn-primary" onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button>
+    </div>
+  </div>
+</div>
+
+<!-- Action Buttons -->
+<div class="d-flex flex-wrap gap-2 mb-2">
+  <a href="/dashboard" class="btn btn-outline-primary"><i class="fas fa-arrow-left"></i> New Assessment</a>
+  <a href="/report/pdf" class="btn btn-success"><i class="fas fa-file-pdf"></i> Download PDF</a>
+  <a href="/report/csv" class="btn btn-outline-success"><i class="fas fa-file-csv"></i> Download CSV</a>
+  <button class="btn btn-outline-info" onclick="copyShareLink()"><i class="fas fa-share-alt"></i> Share Report</button>
+</div>
+
+<script>
+function copyShareLink() {
+  const link = window.location.origin + '/report/share/{{ assessment_id }}';
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(link).then(() => flashCopied());
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = link; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    flashCopied();
+  }
+}
+function flashCopied() {
+  const btn = document.querySelector('[onclick="copyShareLink()"]');
+  btn.innerHTML = '<i class="fas fa-check"></i> Link Copied!';
+  btn.classList.replace('btn-outline-info', 'btn-info');
+  setTimeout(() => {
+    btn.innerHTML = '<i class="fas fa-share-alt"></i> Share Report';
+    btn.classList.replace('btn-info', 'btn-outline-info');
+  }, 2500);
+}
+</script>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Bar Chart
+const ctx = document.getElementById('riskBarChart').getContext('2d');
+new Chart(ctx, {
+  type: 'bar',
+  data: {
+    labels: {{ predictions.keys()|list|tojson }}.map(d => d.charAt(0).toUpperCase() + d.slice(1)),
+    datasets: [{
+      label: 'Risk %',
+      data: {{ predictions.values()|map(attribute='risk')|list|tojson }},
+      backgroundColor: {{ predictions.values()|map(attribute='risk')|list|tojson }}.map(v =>
+        v >= 60 ? 'rgba(239,68,68,0.85)' : v >= 30 ? 'rgba(245,158,11,0.85)' : 'rgba(34,197,94,0.85)'
+      ),
+      borderRadius: 8,
+      borderSkipped: false,
+    }, {
+      label: 'Confidence %',
+      data: {{ predictions.values()|map(attribute='confidence')|list|tojson }},
+      backgroundColor: 'rgba(37,99,235,0.08)',
+      borderColor: 'rgba(37,99,235,0.7)',
+      borderWidth: 2,
+      type: 'line',
+      tension: 0.4,
+      pointRadius: 5,
+      pointBackgroundColor: '#2563EB',
+    }]
+  },
+  options: {
+    responsive: true,
+    scales: {
+      y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' }, grid: { color: 'rgba(0,0,0,0.04)' } },
+      x: { grid: { display: false } }
+    },
+    plugins: { legend: { position: 'top' } }
+  }
+});
+
+// Gauge canvases
+document.querySelectorAll('.gauge-canvas').forEach(canvas => {
+  const val = parseFloat(canvas.dataset.value);
+  const ctx = canvas.getContext('2d');
+  const color = val >= 60 ? '#EF4444' : val >= 30 ? '#F59E0B' : '#22C55E';
+  const angle = Math.PI + (Math.PI * val / 100);
+  ctx.clearRect(0, 0, 90, 55);
+  ctx.beginPath(); ctx.arc(45, 50, 36, Math.PI, 2*Math.PI);
+  ctx.strokeStyle = '#E2E8F0'; ctx.lineWidth = 9; ctx.stroke();
+  ctx.beginPath(); ctx.arc(45, 50, 36, Math.PI, angle);
+  ctx.strokeStyle = color; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.stroke();
+});
+</script>
+{% endblock %}

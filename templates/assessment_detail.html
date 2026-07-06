@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+{% block title %}Assessment {{ assessment_id }}{% endblock %}
+{% block content %}
+
+<!-- Assessment ID Banner -->
+<div class="card border-0 shadow-sm mb-4" style="background:linear-gradient(135deg,#0d6efd,#0a58ca);color:white">
+  <div class="card-body py-3 px-4">
+    <div class="row align-items-center">
+      <div class="col-md-5">
+        <div class="small opacity-75">Assessment ID</div>
+        <div class="fw-bold fs-5 font-monospace">#{{ assessment_id }}</div>
+      </div>
+      <div class="col-md-4 mt-2 mt-md-0">
+        <div class="small opacity-75">Generated</div>
+        <div class="fw-bold">{{ timestamp.split(' ')[0] }}</div>
+      </div>
+      <div class="col-md-3 text-md-end mt-2 mt-md-0">
+        <span style="background:rgba(255,255,255,0.15);color:#fff;border-radius:8px;padding:4px 12px;font-size:0.85rem;font-weight:600">{{ pred.gender }}</span>
+        <span style="background:rgba(255,255,255,0.15);color:#fff;border-radius:8px;padding:4px 12px;font-size:0.85rem;font-weight:600" class="ms-1">Age {{ pred.age|int }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Health Score + Risk Cards -->
+<div class="row mb-4">
+  <div class="col-md-3">
+    <div class="card border-0 shadow-sm text-center p-4 h-100">
+      <div class="text-muted small mb-1">Overall Health Score</div>
+      <div class="health-score-circle mx-auto my-2
+        {% if health_score.score >= 70 %}score-good{% elif health_score.score >= 50 %}score-moderate{% else %}score-bad{% endif %}">
+        <span class="score-num">{{ health_score.score }}</span>
+        <span class="score-denom">/100</span>
+      </div>
+      <div class="fw-bold fs-6">{{ health_score.status }}</div>
+    </div>
+  </div>
+  <div class="col-md-9">
+    <div class="row g-2">
+      {% for disease, data in predictions.items() %}
+      <div class="col-6 col-md-4 col-lg-2-4">
+        <div class="card border-0 shadow-sm text-center p-3 h-100">
+          <div class="gauge-wrap mx-auto mb-1">
+            <canvas class="gauge-canvas" data-value="{{ data.risk }}" width="90" height="55"></canvas>
+          </div>
+          <div class="fw-bold text-capitalize small">{{ disease }}</div>
+          <div class="fw-bold {% if data.risk >= 60 %}text-danger{% elif data.risk >= 30 %}text-warning{% else %}text-success{% endif %}">
+            {{ data.risk }}%
+          </div>
+          <div class="text-muted" style="font-size:0.7rem">Confidence: {{ data.confidence }}%</div>
+          <div class="badge mt-1 {% if data.risk >= 60 %}bg-danger{% elif data.risk >= 30 %}bg-warning text-dark{% else %}bg-success{% endif %}">
+            {% if data.risk >= 60 %}High Risk{% elif data.risk >= 30 %}Moderate{% else %}Low Risk{% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Health Parameters -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body p-4">
+    <h5 class="fw-bold mb-3"><i class="fas fa-user-circle text-primary me-2"></i>Health Parameters Entered</h5>
+    <div class="row g-3">
+      {% for label, val, unit in [
+        ('Age', pred.age|int, 'years'),
+        ('BMI', pred.bmi, ''),
+        ('Blood Pressure', pred.blood_pressure|int, 'mmHg'),
+        ('Glucose', pred.glucose|int, 'mg/dL'),
+        ('Cholesterol', pred.cholesterol|int, 'mg/dL'),
+        ('Smoking', 'Yes' if pred.smoking else 'No', ''),
+        ('Alcohol', 'Yes' if pred.alcohol else 'No', ''),
+        ('Physically Active', 'Yes' if pred.physical_activity else 'No', '')
+      ] %}
+      <div class="col-6 col-md-3">
+        <div class="border rounded p-3 text-center h-100">
+          <div class="text-muted small">{{ label }}</div>
+          <div class="fw-bold fs-5">{{ val }} <span class="text-muted small">{{ unit }}</span></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Bar Chart -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body p-4">
+    <h5 class="fw-bold mb-3"><i class="fas fa-chart-bar text-primary me-2"></i>Disease Risk Overview</h5>
+    <canvas id="riskBarChart" height="80"></canvas>
+  </div>
+</div>
+
+<!-- XAI Factors -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body p-4">
+    <h5 class="fw-bold mb-3"><i class="fas fa-microscope text-primary me-2"></i>Why These Predictions?
+      <span class="badge bg-info text-dark ms-1" style="font-size:0.7rem">Explainable AI</span>
+    </h5>
+    <div class="row g-3">
+      {% for disease, data in predictions.items() %}
+      <div class="col-md-4">
+        <div class="border rounded p-3 h-100">
+          <div class="fw-bold text-capitalize mb-2">{{ disease }}
+            <span class="badge {% if data.risk >= 60 %}bg-danger{% elif data.risk >= 30 %}bg-warning text-dark{% else %}bg-success{% endif %} ms-1">{{ data.risk }}%</span>
+          </div>
+          {% for factor in data.factors %}
+          <div class="d-flex align-items-center mb-1">
+            <span class="me-2 {% if factor.impact > 0 %}text-danger{% else %}text-success{% endif %}" style="font-size:0.8rem">
+              {% if factor.impact > 0 %}▲{% else %}▼{% endif %}
+            </span>
+            <span class="small flex-grow-1">{{ factor.name }}</span>
+            <span class="badge {% if factor.impact > 0 %}bg-danger{% else %}bg-success{% endif %} ms-1" style="font-size:0.7rem">
+              {% if factor.impact > 0 %}+{% endif %}{{ factor.impact }}%
+            </span>
+          </div>
+          <div class="progress mb-1" style="height:4px">
+            <div class="progress-bar {% if factor.impact > 0 %}bg-danger{% else %}bg-success{% endif %}"
+                 style="width:{{ [factor.impact|abs, 100]|min }}%"></div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- AI Explanation + Chatbot -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body p-4">
+    <h5 class="fw-bold mb-3"><i class="fas fa-comments text-primary me-2"></i>AI Health Assistant
+      <span class="badge bg-secondary ms-2" style="font-size:0.7rem">Original explanation preserved</span>
+    </h5>
+    <p class="text-muted small mb-3">Ask specific questions like <em>"Why is my kidney risk high?"</em> or <em>"What foods should I avoid?"</em></p>
+    <div id="chat-messages" class="chat-box mb-3">
+      <!-- Original AI explanation shown as first bot message -->
+      <div class="chat-msg bot">
+        <span class="bubble">{{ explanation }}</span>
+      </div>
+    </div>
+    <div class="input-group">
+      <input type="text" id="chat-input" class="form-control" placeholder="e.g. Why is my heart risk high?">
+      <button class="btn btn-primary" onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button>
+    </div>
+  </div>
+</div>
+
+<!-- Recommendations -->
+{% if recommendations %}
+<h5 class="fw-bold mb-3"><i class="fas fa-clipboard-list text-primary me-2"></i>Personalized Recommendations</h5>
+<div class="accordion mb-4" id="recAccordion">
+  {% for disease, rec in recommendations.items() %}
+  <div class="accordion-item border-0 shadow-sm mb-2">
+    <h2 class="accordion-header">
+      <button class="accordion-button {% if not loop.first %}collapsed{% endif %} fw-bold" type="button"
+              data-bs-toggle="collapse" data-bs-target="#rec{{ loop.index }}">
+        <span class="badge {% if rec.level == 'High' %}bg-danger{% else %}bg-warning text-dark{% endif %} me-2">{{ rec.level }}</span>
+        {{ disease.capitalize() }} Disease — {{ rec.risk }}% Risk
+      </button>
+    </h2>
+    <div id="rec{{ loop.index }}" class="accordion-collapse collapse {% if loop.first %}show{% endif %}">
+      <div class="accordion-body">
+        <div class="row g-3">
+          {% for section, items in [('🥗 Diet', rec.diet), ('🏃 Exercise', rec.exercise), ('🌿 Lifestyle', rec.lifestyle), ('🩺 Preventive', rec.preventive)] %}
+          <div class="col-md-6">
+            <strong>{{ section }}</strong>
+            <ul class="mt-1 mb-0 small">{% for item in items %}<li>{{ item }}</li>{% endfor %}</ul>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="alert alert-success mb-4"><i class="fas fa-check-circle me-2"></i>Risk levels were low at this assessment. Keep it up!</div>
+{% endif %}
+
+<!-- Action Buttons -->
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <a href="/history" class="btn btn-outline-primary"><i class="fas fa-arrow-left me-2"></i>Back to History</a>
+  <a href="/report/pdf/{{ assessment_id }}" class="btn btn-success"><i class="fas fa-file-pdf me-2"></i>Download PDF</a>
+  <button class="btn btn-outline-info" onclick="copyShareLink()"><i class="fas fa-share-alt me-2"></i>Share Report</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+new Chart(document.getElementById('riskBarChart').getContext('2d'), {
+  type: 'bar',
+  data: {
+    labels: {{ predictions.keys()|list|tojson }}.map(d => d.charAt(0).toUpperCase() + d.slice(1)),
+    datasets: [{
+      label: 'Risk %',
+      data: {{ predictions.values()|map(attribute='risk')|list|tojson }},
+      backgroundColor: {{ predictions.values()|map(attribute='risk')|list|tojson }}.map(v =>
+        v >= 60 ? 'rgba(220,53,69,0.8)' : v >= 30 ? 'rgba(255,193,7,0.8)' : 'rgba(25,135,84,0.8)'
+      ),
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    responsive: true,
+    scales: { y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } } },
+    plugins: { legend: { display: false } }
+  }
+});
+
+document.querySelectorAll('.gauge-canvas').forEach(canvas => {
+  const val = parseFloat(canvas.dataset.value);
+  const ctx = canvas.getContext('2d');
+  const color = val >= 60 ? '#dc3545' : val >= 30 ? '#ffc107' : '#198754';
+  const angle = Math.PI + (Math.PI * val / 100);
+  ctx.clearRect(0, 0, 90, 55);
+  ctx.beginPath(); ctx.arc(45, 50, 38, Math.PI, 2*Math.PI);
+  ctx.strokeStyle = '#e9ecef'; ctx.lineWidth = 10; ctx.stroke();
+  ctx.beginPath(); ctx.arc(45, 50, 38, Math.PI, angle);
+  ctx.strokeStyle = color; ctx.lineWidth = 10; ctx.stroke();
+});
+
+function copyShareLink() {
+  const link = window.location.origin + '/report/share/{{ assessment_id }}';
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(link).then(() => flashCopied());
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = link; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    flashCopied();
+  }
+}
+function flashCopied() {
+  const btn = document.querySelector('[onclick="copyShareLink()"]');
+  btn.innerHTML = '<i class="fas fa-check me-2"></i>Link Copied!';
+  btn.classList.replace('btn-outline-info', 'btn-info');
+  setTimeout(() => {
+    btn.innerHTML = '<i class="fas fa-share-alt me-2"></i>Share Report';
+    btn.classList.replace('btn-info', 'btn-outline-info');
+  }, 2500);
+}
+
+async function sendMessage() {
+  const input = document.getElementById('chat-input');
+  const box = document.getElementById('chat-messages');
+  const msg = input.value.trim();
+  if (!msg) return;
+  box.innerHTML += `<div class="chat-msg user"><span class="bubble">${msg}</span></div>`;
+  input.value = '';
+  box.scrollTop = box.scrollHeight;
+  const res = await fetch('/chat/{{ assessment_id }}', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: msg })
+  });
+  const data = await res.json();
+  box.innerHTML += `<div class="chat-msg bot"><span class="bubble">${data.reply}</span></div>`;
+  box.scrollTop = box.scrollHeight;
+}
+
+document.getElementById('chat-input')?.addEventListener('keypress', e => {
+  if (e.key === 'Enter') sendMessage();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Create Account — HealthPredict AI{% endblock %}
+{% block content %}
+<div class="auth-wrapper">
+  <div class="auth-card">
+    <div class="text-center mb-4">
+      <div class="auth-logo"><i class="fas fa-user-plus"></i></div>
+      <h4 style="font-weight:800;margin-bottom:6px">Create Account</h4>
+      <p style="color:var(--text-muted);font-size:0.875rem;margin:0">Start your health journey today — it's free</p>
+    </div>
+    <div class="card">
+      <div class="card-body" style="padding:28px">
+        <form method="POST">
+          <div class="mb-3">
+            <label class="form-label">Username</label>
+            <input type="text" name="username" class="form-control" placeholder="johndoe" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Email Address</label>
+            <input type="email" name="email" class="form-control" placeholder="you@example.com" required>
+          </div>
+          <div class="mb-4">
+            <label class="form-label">Password</label>
+            <input type="password" name="password" class="form-control" placeholder="Min. 6 characters" required minlength="6">
+          </div>
+          <button type="submit" class="btn btn-primary w-100 py-2" style="font-weight:600;font-size:0.9rem">
+            <i class="fas fa-rocket"></i> Create Account
+          </button>
+        </form>
+        <div style="margin:20px 0;border-top:1px solid var(--border)"></div>
+        <p class="text-center mb-0" style="font-size:0.84rem;color:var(--text-muted)">
+          Already have an account? <a href="/login" style="color:var(--primary);font-weight:600">Sign in</a>
+        </p>
+      </div>
+    </div>
+    <p class="text-center mt-3" style="font-size:0.75rem;color:var(--text-muted)">
+      <i class="fas fa-lock me-1"></i> Your data is encrypted and never shared
+    </p>
+  </div>
+</div>
+{% endblock %}

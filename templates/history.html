@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Prediction History — HealthPredict AI{% endblock %}
+{% block content %}
+
+<!-- Page Header -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h4 style="font-weight:800;margin-bottom:4px">Prediction History</h4>
+    <p style="color:var(--text-muted);font-size:0.84rem;margin:0">Track your health risk trends over time</p>
+  </div>
+  <a href="/report/csv" class="btn btn-outline-success btn-sm"><i class="fas fa-file-csv"></i> Export CSV</a>
+</div>
+
+{% if records %}
+
+<!-- Trend Summary Cards -->
+{% if trend %}
+<div class="row g-3 mb-4">
+  {% for disease in ['heart','diabetes','kidney','liver','stroke'] %}
+  {% if disease in trend %}
+  <div class="col-6 col-md-4 col-lg-2-4">
+    <div class="card text-center" style="padding:0">
+      <div class="card-body" style="padding:18px 12px">
+        <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);margin-bottom:6px">{{ disease }}</div>
+        <div style="font-size:1.6rem;font-weight:800;font-family:'Space Grotesk',sans-serif;color:var(--text)">
+          {{ records[0][disease ~ '_risk'] if records[0] else '-' }}%
+        </div>
+        <div class="text-{{ trend[disease].color }} fw-bold" style="font-size:0.82rem">
+          {{ trend[disease].arrow }} {{ trend[disease].diff | abs }}%
+        </div>
+        <div style="font-size:0.68rem;color:var(--text-muted)">vs last check</div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- Trend Chart -->
+<div class="card mb-4">
+  <div class="card-body">
+    <div class="section-header">
+      <div class="section-header-icon"><i class="fas fa-chart-line"></i></div>
+      <div>
+        <div class="section-header-title">Health Risk Trends Over Time</div>
+        <div class="section-header-sub">All 5 disease risk scores across your assessments</div>
+      </div>
+    </div>
+    <canvas id="trendChart" height="100"></canvas>
+  </div>
+</div>
+
+<!-- History Table -->
+<div class="card">
+  <div class="card-body" style="padding:0">
+    <div class="table-responsive" style="border:none;box-shadow:none">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>Assessment ID</th>
+            <th>Date</th>
+            <th>Age</th>
+            <th>BMI</th>
+            <th>BP</th>
+            <th>Glucose</th>
+            <th>Heart</th>
+            <th>Diabetes</th>
+            <th>Kidney</th>
+            <th>Liver</th>
+            <th>Stroke</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in records %}
+          <tr>
+            <td>
+              <a href="/assessment/{{ r.assessment_id }}" class="font-monospace fw-bold text-decoration-none" style="color:var(--primary);font-size:0.8rem">
+                #{{ r.assessment_id }} <i class="fas fa-external-link-alt" style="font-size:0.6rem;opacity:0.6"></i>
+              </a>
+            </td>
+            <td style="font-size:0.8rem;color:var(--text-secondary)">
+              {{ r.timestamp.strftime('%d %b %Y') }}<br>
+              <span style="font-size:0.68rem;color:var(--text-muted)">{{ r.timestamp.strftime('%I:%M %p') }}</span>
+            </td>
+            <td>{{ r.age|int }}</td>
+            <td>{{ r.bmi }}</td>
+            <td>{{ r.blood_pressure|int }}</td>
+            <td>{{ r.glucose|int }}</td>
+            {% for val in [r.heart_risk, r.diabetes_risk, r.kidney_risk, r.liver_risk, r.stroke_risk] %}
+            <td>
+              <span class="badge {% if val >= 60 %}bg-danger{% elif val >= 30 %}bg-warning{% else %}bg-success{% endif %}">
+                {{ val }}%
+              </span>
+            </td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const labels = {{ chart_labels|tojson }};
+const datasets = [
+  { label: 'Heart',    data: {{ chart_data.heart|tojson }},    borderColor: '#EF4444', backgroundColor: 'rgba(239,68,68,0.06)' },
+  { label: 'Diabetes', data: {{ chart_data.diabetes|tojson }}, borderColor: '#F97316', backgroundColor: 'rgba(249,115,22,0.06)' },
+  { label: 'Kidney',   data: {{ chart_data.kidney|tojson }},   borderColor: '#8B5CF6', backgroundColor: 'rgba(139,92,246,0.06)' },
+  { label: 'Liver',    data: {{ chart_data.liver|tojson }},    borderColor: '#06B6D4', backgroundColor: 'rgba(6,182,212,0.06)' },
+  { label: 'Stroke',   data: {{ chart_data.stroke|tojson }},   borderColor: '#22C55E', backgroundColor: 'rgba(34,197,94,0.06)' },
+].map(d => ({ ...d, tension: 0.4, fill: true, pointRadius: 5, pointHoverRadius: 7, borderWidth: 2.5 }));
+
+new Chart(document.getElementById('trendChart'), {
+  type: 'line',
+  data: { labels, datasets },
+  options: {
+    responsive: true,
+    interaction: { mode: 'index', intersect: false },
+    scales: {
+      y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' }, grid: { color: 'rgba(0,0,0,0.04)' } },
+      x: { grid: { display: false } }
+    },
+    plugins: {
+      legend: { position: 'top' },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y}%` } }
+    }
+  }
+});
+</script>
+
+{% else %}
+<div class="alert alert-info">
+  <i class="fas fa-info-circle me-2"></i>
+  No prediction history yet. <a href="/dashboard" style="color:var(--primary);font-weight:600">Make your first assessment!</a>
+</div>
+{% endif %}
+{% endblock %}
