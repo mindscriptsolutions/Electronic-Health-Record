@@ -136,26 +136,30 @@ Electronic health record/
 
 ## Setup & Run
 
-**1. Install dependencies**
+**1. Create and activate virtual environment**
 ```bash
-pip install flask flask-sqlalchemy flask-login flask-bcrypt python-dotenv
-pip install scikit-learn imbalanced-learn numpy pandas scipy
-pip install openai reportlab
+python -m venv venv
+venv\Scripts\activate
 ```
 
-**2. Configure `.env`**
+**2. Install dependencies**
+```bash
+pip install -r requirements.txt
 ```
-SECRET_KEY=your-secret-key
+
+**3. Configure `.env`**
+```
+SECRET_KEY=dev-secret
 OPENAI_API_KEY=your-openai-key
 DATABASE_URL=sqlite:///ehr.db
 ```
 
-**3. Train models**
+**4. Train models**
 ```bash
 python models/train_models.py
 ```
 
-**4. Run the app**
+**5. Run the app**
 ```bash
 python app.py
 ```
